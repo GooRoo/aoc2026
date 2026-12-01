@@ -21,5 +21,5 @@ def main [
 	| sort-by count 
 	| for-task $task
 	| get id
-	| reduce --fold 1 {|it, acc| $it * $acc}
+	| math product
 }
