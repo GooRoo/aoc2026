@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: © Serhii “GooRoo” Olendarenko
+# SPDX-License-Identifier: BlueOak-1.0.0
+
+@default:
+	just --choose
+
+day1:
+	@nu day01/task.nu 1 
+	@nu day01/task.nu 2
