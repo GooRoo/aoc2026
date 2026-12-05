@@ -14,3 +14,5 @@ day2:
 day3:
 	r3 day03/task.r3
 
+day4:
+	swipl day04/task.pl < day04/data/task.data

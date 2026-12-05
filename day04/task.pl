@@ -1,31 +1,40 @@
 :- use_module(library(readutil)).
 :- initialization(main, main).
 
-color('?', _) :-
-	!.
+color('?', _) :- !.
 color(C, C).
 
-matches([], _, _).
-matches([C|Cs], Pattern, I) :-
-	length(Pattern, P),
-	J is I mod P,
-	nth0(J, Pattern, C),
-	I1 is I + 1,
-	matches(Cs, Pattern, I1).
+matches([], _, _) :- !.
+matches(Cs, [], Pattern) :- !,
+    matches(Cs, Pattern, Pattern).
+matches([C|Cs], [P|Ps], Pattern) :-
+    C = P,
+    matches(Cs, Ps, Pattern).
 
 cost(Barcode, P) :-
-	string_chars(Barcode, Chars),
-	maplist(color, Chars, Colors),
-	length(Colors, N),
-	between(1, N, P),
-	length(Pattern, P),
-	matches(Colors, Pattern, 0),
-	!.
+    string_chars(Barcode, Chars),
+    maplist(color, Chars, Colors),
+    length(Colors, N),
+    between(1, N, P),
+    length(Pattern, P),
+    matches(Colors, Pattern, Pattern),
+    !.
+
+part1(Barcodes, Total) :-
+    maplist(cost, Barcodes, Costs),
+    sum_list(Costs, Total).
+
+part2(Barcodes, Total) :-
+    atomics_to_string(Barcodes, "", Barcode),
+    cost(Barcode, Total).
 
 main :-
-	read_string(user_input, _, Input),
-	split_string(Input, "\n", "\r\n", Lines),
-	exclude(=(""), Lines, Barcodes),
-	maplist(cost, Barcodes, Costs),
-	sum_list(Costs, Total),
-	writeln(Total).
+    read_string(user_input, _, Input),
+    split_string(Input, "\n", "\r\n", Lines),
+    exclude(=(""), Lines, Barcodes),
+
+    part1(Barcodes, Part1),
+    part2(Barcodes, Part2),
+
+    format("Part 1: ~d~n", [Part1]),
+    format("Part 2: ~d~n", [Part2]).
