@@ -16,3 +16,9 @@ day3:
 
 day4:
 	swipl day04/task.pl < day04/data/task.data
+
+day5:
+	factor -roots="." -run=day05 day05/data/task.example
+
+test-day5:
+	factor -roots="." -run=tools.test day05
