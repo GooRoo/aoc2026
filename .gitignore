@@ -2,3 +2,5 @@
 # SPDX-License-Identifier: BlueOak-1.0.0
 
 day*/data/*.data
+*.rkt~
+**/compiled/drracket/**

@@ -7,3 +7,7 @@
 day1:
 	@nu day01/task.nu 1 
 	@nu day01/task.nu 2
+
+day2:
+	racket day02/task.rkt
+
