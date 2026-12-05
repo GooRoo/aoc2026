@@ -11,3 +11,6 @@ day1:
 day2:
 	racket day02/task.rkt
 
+day3:
+	r3 day03/task.r3
+
