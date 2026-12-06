@@ -1,0 +1,164 @@
+(ns task)
+
+(cpp/raw "#include <queue>")
+(cpp/raw "#include <unordered_set>")
+(cpp/raw "#include <cstdint>")
+
+(require '[clojure.string :as str])
+
+(defn parse-line [line]
+  (mapv parse-long (re-seq #"\d+" line)))
+
+(defn parse-input [input]
+  (mapv parse-line (str/split-lines input)))
+
+(def rows (parse-input (slurp "day06/data/task.data")))
+
+(defn add-edge [graph a b]
+  (-> graph
+      (update a (fnil conj #{}) b)
+      (update b (fnil conj #{}) a)))
+
+(defn build-graph [rows]
+  (reduce
+    (fn [graph [a & neighbors]]
+      (reduce #(add-edge %1 a %2) graph neighbors))
+    {}
+    rows))
+
+(def graph (build-graph rows))
+
+(defn boundary [graph]
+  (->> graph
+       (filter (fn [[_ neighbors]]
+                 (< (count neighbors) 4)))
+       (map first)))
+
+#_(println (boundary graph))
+
+(defn find-center [graph]
+  (let [q (#cpp (std.queue std.int64_t))
+        visited (#cpp (std.unordered_set std.int64_t))]
+
+    (doseq [id (boundary graph)]
+      (let [n (cpp/cast std.int64_t id)]
+        (.push q n)
+        (.insert visited n)))
+
+    (loop [last-id nil]
+      (if (.empty q)
+        last-id
+        (let [id (long (.front q))]
+          (.pop q)
+
+          (doseq [neighbor (get graph id)]
+            (let [n (cpp/cast std.int64_t neighbor)]
+              (when (zero? (.count visited n))
+                (.insert visited n)
+                (.push q n))))
+
+          (recur id))))))
+
+(println (find-center graph))
+
+;; task 2
+
+(defn bfs [graph start]
+  (let [q (#cpp (std.queue std.int64_t))
+        distances (atom {start 0})]
+
+    (.push q (cpp/cast std.int64_t start))
+
+    (loop []
+      (if (.empty q)
+        @distances
+        (let [id (long (.front q))
+              distance (get @distances id)]
+          (.pop q)
+
+          (doseq [neighbor (get graph id)]
+            (when-not (contains? @distances neighbor)
+              (swap! distances assoc neighbor (inc distance))
+              (.push q (cpp/cast std.int64_t neighbor))))
+
+          (recur))))))
+
+#_(println (bfs graph 4))
+
+(defn corners [graph]
+  (->> graph
+       (filter (fn [[_ neighbors]]
+                 (= 2 (count neighbors))))
+       (map first)))
+
+(defn adjacent-corners [graph]
+  (let [cs (corners graph)
+        a (first cs)
+        da (bfs graph a)
+        b (first (sort-by da (rest cs)))]
+    [a b]))
+
+(defn grid-coordinates [graph]
+  (let [[a b] (adjacent-corners graph)
+        da (bfs graph a)
+        db (bfs graph b)
+        l (get da b)]
+    (into {}
+      (map
+        (fn [[id d]]
+          (let [x (quot (+ l (- d (get db id))) 2)
+                y (- d x)]
+            [id [x y]]))
+        da))))
+
+(comment
+  (def coords (grid-coordinates graph))
+  (println coords))
+
+(defn vsub [[ax ay] [bx by]]
+  [(- ax bx) (- ay by)])
+
+(defn det [[ax ay] [bx by]]
+  (- (* ax by) (* ay bx)))
+
+(defn transform-point [a b c a' b' c' p]
+  (let [ab (vsub b a)
+        ac (vsub c a)
+        ap (vsub p a)
+        d (det ab ac)
+        u (det ap ac)
+        v (det ab ap)]
+    (mapv
+      (fn [origin db dc]
+        (let [n (+ (* u db) (* v dc))]
+          (assert (zero? (rem n d)))
+          (+ origin (quot n d))))
+      a'
+      (vsub b' a')
+      (vsub c' a'))))
+
+(defn part2 [graph anchors target]
+  (let [coords (grid-coordinates graph)]
+    (transform-point
+      (coords 1)
+      (coords 2)
+      (coords 3)
+      (anchors 1)
+      (anchors 2)
+      (anchors 3)
+      (coords target))))
+
+;; example
+#_(println
+  (part2 graph
+         {1 [11 20]
+          2 [10 22]
+          3 [12 20]}
+         7))
+
+(println
+  (part2 graph
+         {1 [47 30]
+          2 [29 59]
+          3 [56 35]}
+         2026))

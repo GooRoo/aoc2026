@@ -12,3 +12,4 @@ SPDX-License-Identifier: BlueOak-1.0.0
 |    3 | [REBOL](https://www.rebol.com/)           | [`task.r3`](day03/task.r3)           | ⭐⭐    |
 |    4 | [SWI-Prolog](https://www.swi-prolog.org/) | [`task.pl`](day04/task.pl)           | ⭐⭐    |
 |    5 | [Factor](https://factorcode.org/)         | [`day05.factor`](day05/day05.factor) | ⭐⭐    |
+|    6 | [jank](https://jank-lang.org/)            | [`task.jank`](day06/task.jank)       | ⭐⭐    |

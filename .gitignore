@@ -4,3 +4,5 @@
 day*/data/*.data
 *.rkt~
 **/compiled/drracket/**
+.nrepl-port
+.jank-repl-history

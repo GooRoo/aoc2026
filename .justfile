@@ -22,3 +22,6 @@ day5:
 
 test-day5:
 	factor -roots="." -run=tools.test day05
+
+day6:
+	jank run day06/task.jank
