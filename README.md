@@ -14,3 +14,4 @@ SPDX-License-Identifier: BlueOak-1.0.0
 |    5 | [Factor](https://factorcode.org/)                                                 | [`day05.factor`](day05/day05.factor)                                           | ⭐⭐    |
 |    6 | [jank](https://jank-lang.org/)                                                    | [`task.jank`](day06/task.jank)                                                 | ⭐⭐    |
 |    7 | [Haskell](https://www.haskell.org/)                                               | [`task.hs`](day07/task.hs)                                                     | ⭐⭐    |
+|    8 | [Picat](https://picat-lang.org/)                                                  | [`task.pi`](day08/task.pi)                                                     | ⭐⭐    |

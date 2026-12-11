@@ -1,0 +1,31 @@
+import util.
+
+extend(S, N) = S ++ S[N..2*N-1].reverse().
+
+generate(S, N, Len) = S, length(S) >= Len => true.
+generate(S, N, Len) = generate(extend(S, N), N+1, Len).
+
+size_at(M, N) = M + N*(N+1) div 2.
+
+step_at(M, I) = ceiling((sqrt(1+8*(I-M))-1)/2).
+
+source_index(M, I) = 2*N - (I-P) =>
+	N = step_at(M, I),
+	P = size_at(M, N-1).
+
+char_at(S, I) = S[I], I <= length(S) => true.
+char_at(S, I) = char_at(S, source_index(length(S), I)).
+
+password(S, Start, Len) =
+	[char_at(S, I) : I in Start..Start+Len-1].
+
+parse(Path) = (Seed, Start, Len) =>
+	[L1, L2, L3] = read_file_lines(Path),
+	Seed = L1.split().last(),
+	Start = L2.split().last().to_int(),
+	Len = L3.split().last().to_int().
+
+main([Path]) =>
+	(Seed, Start, Len) = parse(Path),
+	println(password(Seed, Start, Len)),
+	println(password(Seed, Start+100000000000000, Len)).
