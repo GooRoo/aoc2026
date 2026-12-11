@@ -17,3 +17,4 @@ SPDX-License-Identifier: BlueOak-1.0.0
 |    8 | [Picat](https://picat-lang.org/)                                                  | [`task.pi`](day08/task.pi)                                                     | ⭐⭐    |
 |    9 | [C++](https://isocpp.org/) & [Soufflé](https://souffle-lang.github.io/) (Datalog) | [`board.dl`](day09/board.dl), [`souffle_bridge.cpp`](day09/souffle_bridge.cpp) | ⭐⭐    |
 |   10 | [Chapel](chapel-lang.org)                                                         | [`task.chpl`](day10/task.chpl)                                                 | ⭐⭐    |
+|   11 | [Lean 4](https://lean-lang.org/)                                                  | [`task.lean`](day11/task.lean)                                                 | ⭐⭐    |

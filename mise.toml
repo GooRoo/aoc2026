@@ -1,2 +1,3 @@
 [tools]
 ghcup = "latest"
+"github:leanprover/lean4" = "latest"
