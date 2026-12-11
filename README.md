@@ -15,3 +15,4 @@ SPDX-License-Identifier: BlueOak-1.0.0
 |    6 | [jank](https://jank-lang.org/)                                                    | [`task.jank`](day06/task.jank)                                                 | ⭐⭐    |
 |    7 | [Haskell](https://www.haskell.org/)                                               | [`task.hs`](day07/task.hs)                                                     | ⭐⭐    |
 |    8 | [Picat](https://picat-lang.org/)                                                  | [`task.pi`](day08/task.pi)                                                     | ⭐⭐    |
+|    9 | [C++](https://isocpp.org/) & [Soufflé](https://souffle-lang.github.io/) (Datalog) | [`board.dl`](day09/board.dl), [`souffle_bridge.cpp`](day09/souffle_bridge.cpp) | ⭐⭐    |

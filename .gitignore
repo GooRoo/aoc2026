@@ -6,3 +6,6 @@ day*/data/*.data
 **/compiled/drracket/**
 .nrepl-port
 .jank-repl-history
+.xmake
+build/
+day09/day09

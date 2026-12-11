@@ -1,0 +1,166 @@
+// Input board
+
+.decl tile(x: number, y: number, shape: symbol)
+.input tile
+
+// Directions
+
+.decl direction(dx: number, dy: number)
+
+direction( 0, -1).
+direction( 0,  1).
+direction(-1,  0).
+direction( 1,  0).
+
+.decl different_dir(
+	dx1: number, dy1: number,
+	dx2: number, dy2: number
+)
+
+different_dir(dx1, dy1, dx2, dy2) :-
+	direction(dx1, dy1),
+	direction(dx2, dy2),
+	dx1 != dx2.
+
+different_dir(dx1, dy1, dx2, dy2) :-
+	direction(dx1, dy1),
+	direction(dx2, dy2),
+	dy1 != dy2.
+
+// Trace shapes
+
+.decl shape_dir(shape: symbol, dx: number, dy: number)
+
+shape_dir("|",  0, -1).
+shape_dir("|",  0,  1).
+
+shape_dir("-", -1,  0).
+shape_dir("-",  1,  0).
+
+shape_dir("F",  0,  1).
+shape_dir("F",  1,  0).
+
+shape_dir("7",  0,  1).
+shape_dir("7", -1,  0).
+
+shape_dir("L",  0, -1).
+shape_dir("L",  1,  0).
+
+shape_dir("J",  0, -1).
+shape_dir("J", -1,  0).
+
+// Non-obstructed tiles
+
+.decl trace(x: number, y: number)
+
+trace(x, y) :-
+	tile(x, y, shape),
+	shape != "#".
+
+// Connection state
+
+.decl connected(
+	x: number, y: number,
+	dx: number, dy: number
+)
+
+.decl blocked(
+	x: number, y: number,
+	dx: number, dy: number
+)
+
+// Initial knowledge: existing connections
+
+connected(x, y, dx, dy) :-
+	tile(x, y, shape),
+	shape_dir(shape, dx, dy).
+
+// Initial knowledge: boundaries and obstructions
+
+blocked(x, y, dx, dy) :-
+	trace(x, y),
+	direction(dx, dy),
+	!trace(x + dx, y + dy).
+
+// Initial knowledge: blocked directions of known shapes
+
+blocked(x, y, dx, dy) :-
+	trace(x, y),
+	tile(x, y, shape),
+	shape != ".",
+	direction(dx, dy),
+	!shape_dir(shape, dx, dy).
+
+// Propagation between neighbouring tiles
+
+connected(x + dx, y + dy, -dx, -dy) :-
+	connected(x, y, dx, dy),
+	trace(x + dx, y + dy).
+
+blocked(x + dx, y + dy, -dx, -dy) :-
+	blocked(x, y, dx, dy),
+	trace(x + dx, y + dy).
+
+// Two connected directions imply two blocked directions
+
+blocked(x, y, dx, dy) :-
+	connected(x, y, dx1, dy1),
+	connected(x, y, dx2, dy2),
+	different_dir(dx1, dy1, dx2, dy2),
+	different_dir(dx, dy, dx1, dy1),
+	different_dir(dx, dy, dx2, dy2).
+
+// Two blocked directions imply two connected directions
+
+connected(x, y, dx, dy) :-
+	blocked(x, y, dx1, dy1),
+	blocked(x, y, dx2, dy2),
+	different_dir(dx1, dy1, dx2, dy2),
+	different_dir(dx, dy, dx1, dy1),
+	different_dir(dx, dy, dx2, dy2).
+
+// Reconstruct trace shapes
+
+.decl repaired(x: number, y: number, shape: symbol)
+.output repaired
+
+repaired(x, y, shape) :-
+	connected(x, y, dx1, dy1),
+	connected(x, y, dx2, dy2),
+	different_dir(dx1, dy1, dx2, dy2),
+	shape_dir(shape, dx1, dy1),
+	shape_dir(shape, dx2, dy2).
+
+// Cost estimation
+
+.decl base_cost(shape: symbol, cost: number)
+
+base_cost("|",  2).
+base_cost("-",  3).
+base_cost("F",  5).
+base_cost("7",  7).
+base_cost("L", 11).
+base_cost("J", 13).
+
+.decl print_cost(x: number, y: number, cost: number)
+
+print_cost(x, y, base * (1 + y + 1000 * x)) :-
+	repaired(x, y, shape),
+	base_cost(shape, base).
+
+.decl total_cost(cost: number)
+.output total_cost
+
+total_cost(n) :-
+	n = sum cost : { print_cost(_, _, cost) }.
+
+// Task 2
+
+.decl forbidden(x: number, y: number, dx: number, dy: number)
+.input forbidden
+
+blocked(x, y, dx, dy) :-
+	forbidden(x, y, dx, dy).
+
+.output connected
+.output blocked
