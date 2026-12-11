@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: © 2026, Serhii “GooRoo” Olendarenko
+// SPDX-License-Identifier: BlueOak-1.0.0
+
 use Heap;
 use IO;
 use List;
@@ -31,7 +34,6 @@ proc readRegions() {
 
 	return regions;
 }
-
 
 proc makeGrid(const ref region: list(string)) {
 	const D = {0..<region.size, 0..<region[0].size};

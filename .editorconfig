@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: © 2026, Serhii “GooRoo” Olendarenko
+# SPDX-License-Identifier: BlueOak-1.0.0
+
+root = true
+indent_style = tab
+indent_size = 4
+
+[*.rkt,*.jank]
+indent_style = space
+indent_size = 2
+
+[*.hs,*.lean]
+indent_style = space
+indent_size = 2

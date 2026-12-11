@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: © 2026, Serhii “GooRoo” Olendarenko
+-- SPDX-License-Identifier: BlueOak-1.0.0
+
 target("board")
 	set_kind("object")
 	set_languages("cxx17")

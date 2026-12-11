@@ -1,6 +1,6 @@
 <!-- 
-SPDX-FileCopyrightText: © Serhii “GooRoo” Olendarenko
-SPDX-License-Identifier: BlueOak-1.0.0 
+SPDX-FileCopyrightText: © 2026, Serhii “GooRoo” Olendarenko
+SPDX-License-Identifier: BlueOak-1.0.0
 -->
 
 # Advent of Code 2026

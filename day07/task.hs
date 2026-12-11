@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: © 2026, Serhii “GooRoo” Olendarenko
+-- SPDX-License-Identifier: BlueOak-1.0.0
+
 import Control.Monad (join)
 import Data.Map.Lazy qualified as M
 import Data.Maybe (mapMaybe)
