@@ -49,3 +49,11 @@ day10 ext="example": build-day10 (run-day10 ext)
 
 day11 ext="example":
 	lean --run day11/task.lean day11/data/task.{{ext}}
+
+day12 ext="example":
+    docker run --rm --platform linux/amd64 \
+        -v "../recoil:/compiler" \
+        -v "{{justfile_directory()}}:/work" \
+        -w /compiler \
+        --entrypoint r3 recoil \
+        -s recoil.r3 /work/day12/task.rcl -- /work/day12/data/task.{{ext}}

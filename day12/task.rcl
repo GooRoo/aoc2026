@@ -1,0 +1,539 @@
+Recoil [
+	Title: "Advent of Code 2026: Day 12"
+	Author: "Serhii “GooRoo” Olendarenko"
+	Date: 2026-12-12
+	License: "BlueOak-1.0.0"
+
+	Imports: [
+		std/io [arg-at]
+		std/port/file [take-all]
+	]
+]
+
+; Types
+
+room!: make struct! [
+	recursive-grid: string!
+]
+
+direction!: make sum! [north east south west]
+
+endpoint!: make sum! [
+	vertex [index: i32!]
+	boundary [side: direction!]
+]
+
+point!: make struct! [x: i32! y: i32!]
+
+edge!: make sum! [
+	absent
+	connected [destination: i32! weight: i64!]
+]
+
+; Directions and coordinates
+
+direction-at: func [index [i32!] return: [direction!]] [
+	switch index [
+		0 [make direction! direction!/north []]
+		1 [make direction! direction!/east []]
+		2 [make direction! direction!/south []]
+		default [make direction! direction!/west []]
+	]
+]
+
+direction-index: func [dir [direction!] return: [i32!]] [
+	match dir [
+		north [] [0]
+		east  [] [1]
+		south [] [2]
+		west  [] [3]
+	]
+]
+
+opposite: func [dir [direction!] return: [direction!]] [
+	match dir [
+		north [] [make direction! direction!/south []]
+		east  [] [make direction! direction!/west []]
+		south [] [make direction! direction!/north []]
+		west  [] [make direction! direction!/east []]
+	]
+]
+
+cell-point: func [w [i32!] cell [i32!] return: [point!]] [
+	x: cell % w
+	y: cell / w
+	make point! [x: x y: y]
+]
+
+step-cell: func [w [i32!] cell [i32!] dir [direction!] return: [i32!]] [
+	p: cell-point w cell
+	last: w - 1
+
+	match dir [
+		north [] [either p/y = 0    [-1] [cell - w]]
+		east  [] [either p/x = last [-1] [cell + 1]]
+		south [] [either p/y = last [-1] [cell + w]]
+		west  [] [either p/x = 0    [-1] [cell - 1]]
+	]
+]
+
+boundary-cell: func [
+	w [i32!]
+	side [direction!]
+	offset [i32!]
+	return: [i32!]
+] [
+	match side [
+		north [] [offset]
+		east  [] [offset * w + w - 1]
+		south [] [(w - 1) * w + offset]
+		west  [] [offset * w]
+	]
+]
+
+; Grid helpers
+
+grid-width: func [:grid [string!] return: [i32!]] [
+	line: make [slice! [char!]] at grid 0 0
+
+	parse grid [
+		capture line to #"^/"
+		thru end
+	]
+
+	as i32! (length? line)
+]
+
+grid-at: func [
+	:grid [string!]
+	w [i32!]
+	x [i32!]
+	y [i32!]
+	return: [char!]
+] [
+	idx: y * (w + 1) + x
+	grid/:idx
+]
+
+door-pos: func [w [i32!] dir [direction!] return: [i32!]] [
+	boundary-cell w dir (w / 2)
+]
+
+; Compact graph vertex encoding
+
+node-index: func [cell [i32!] dir [direction!] return: [i32!]] [
+	d: direction-index dir
+	cell * 4 + d
+]
+
+node-direction: func [node [i32!] return: [direction!]] [
+	direction-at (node % 4)
+]
+
+boundary-node: func [
+	w [i32!]
+	side [direction!]
+	offset [i32!]
+	return: [i32!]
+] [
+	cell: boundary-cell w side offset
+	node-index cell side
+]
+
+boundary?: func [w [i32!] node [i32!] return: [logic!]] [
+	p: cell-point w (node / 4)
+	dir: node-direction node
+	last: w - 1
+
+	match dir [
+		north [] [p/y = 0]
+		east  [] [p/x = last]
+		south [] [p/y = last]
+		west  [] [p/x = 0]
+	]
+]
+
+endpoint-matches?: func [w [i32!] node [i32!] target [endpoint!] return: [logic!]] [
+	match target [
+		vertex [target-node] [node = target-node]
+		boundary [target-side] [
+			all [
+				(node % 4) = (direction-index target-side)
+				boundary? w node
+			]
+		]
+	]
+]
+
+; Breadth-first search inside a mundane room
+
+bfs: func [
+	:grid [string!]
+	w [i32!]
+	source [i32!]
+	target [i32!]
+	return: [i32!]
+] [
+	dist: make [#flexible [array! [i32!]]] none
+	queue: make [#flexible [array! [i32!]]] none
+
+	repeat i (w * w) [append dist -1]
+	dist/:source: 0
+	append queue source
+
+	head: make [#mutable i32!] 0
+
+	while [head < length? queue] [
+		pos: queue/:head
+		head: head + 1
+
+		if pos = target [return dist/:pos]
+
+		repeat d 4 [
+			dir: direction-at d
+			next-pos: step-cell w pos dir
+
+			if next-pos < 0 [continue]
+			if dist/:next-pos <> -1 [continue]
+
+			p: cell-point w next-pos
+			if (grid-at :grid w (p/x) (p/y)) <> #"." [continue]
+
+			dist/:next-pos: dist/:pos + 1
+			append queue next-pos
+		]
+	]
+
+	-1
+]
+
+; A compressed vertex has four potential internal edges and one cross-room edge.
+; All graph traversal uses this single adjacency function.
+
+neighbor-edge: func [
+	:distances [vector! [i64! 4096]]
+	w [i32!]
+	node [i32!]
+	room-id [i32!]
+	slot [i32!]
+	return: [edge!]
+] [
+	cell: node / 4
+	dir: node-direction node
+
+	either slot < 4 [
+		offset: room-id * 16 + (node % 4) * 4 + slot
+		weight: make i64! distances/:offset
+		dst: cell * 4 + slot
+
+		either weight < 0 [
+			make edge! edge!/absent []
+		] [
+			make edge! edge!/connected [destination: dst weight: weight]
+		]
+	] [
+		next-cell: step-cell w cell dir
+
+		either next-cell < 0 [
+			make edge! edge!/absent []
+		] [
+			reverse-dir: opposite dir
+			next-node: node-index next-cell reverse-dir
+			cross-weight: make i64! 1
+			make edge! edge!/connected [destination: next-node weight: cross-weight]
+		]
+	]
+]
+
+node-room: func [
+	:layout-grid [string!]
+	w [i32!]
+	node [i32!]
+	return: [i32!]
+] [
+	p: cell-point w (node / 4)
+	as i32! (grid-at :layout-grid w (p/x) (p/y))
+]
+
+; Dijkstra over the compressed graph
+
+shortest-path: func [
+	:layout-grid [string!]
+	:distances [vector! [i64! 4096]]
+	source [endpoint!]
+	target [endpoint!]
+	return: [i64!]
+] [
+	w: grid-width :layout-grid
+	node-count: w * w * 4
+
+	costs: make [#flexible [array! [i64!]]] none
+	visited: make [#flexible [array! [i32!]]] none
+
+	repeat i node-count [
+		append costs (as i64! -1)
+		append visited 0
+	]
+
+	match source [
+		vertex [source-node] [costs/:source-node: 0]
+		boundary [source-side] [
+			repeat offset w [
+				v: boundary-node w source-side offset
+				costs/:v: 0
+			]
+		]
+	]
+
+	repeat iteration node-count [
+		best: make [#mutable i32!] -1
+		best-cost: make [#mutable i64!] -1
+
+		repeat i node-count [
+			if all [
+				visited/:i = 0
+				costs/:i >= 0
+				any [best = -1 costs/:i < best-cost]
+			] [
+				best: i
+				best-cost: costs/:i
+			]
+		]
+
+		if best = -1 [return -1]
+		visited/:best: 1
+
+		if endpoint-matches? w best target [
+			return best-cost
+		]
+
+		room-id: node-room :layout-grid w best
+
+		repeat slot 5 [
+			link: neighbor-edge :distances w best room-id slot
+
+			match link [
+				absent [] [continue]
+				connected [dst weight] [
+					candidate: best-cost + weight
+					if any [costs/:dst = -1 candidate < costs/:dst] [
+						costs/:dst: candidate
+					]
+				]
+			]
+		]
+	]
+
+	-1
+]
+
+; Validate the four-door compression invariant by graph reachability.
+
+central-boundary-only?: func [
+	:layout-grid [string!]
+	:distances [vector! [i64! 4096]]
+	return: [logic!]
+] [
+	w: grid-width :layout-grid
+	mid: w / 2
+	node-count: w * w * 4
+
+	visited: make [#flexible [array! [i32!]]] none
+	queue: make [#flexible [array! [i32!]]] none
+
+	repeat i node-count [append visited 0]
+	head: make [#mutable i32!] 0
+
+	repeat side 4 [
+		dir: direction-at side
+
+		repeat offset w [
+			if offset = mid [continue]
+
+			src: boundary-node w dir offset
+			if visited/:src <> 0 [continue]
+
+			visited/:src: 1
+			append queue src
+
+			while [head < length? queue] [
+				pos: queue/:head
+				head: head + 1
+
+				if all [pos <> src boundary? w pos] [return false]
+
+				room-id: node-room :layout-grid w pos
+
+				repeat slot 5 [
+					link: neighbor-edge :distances w pos room-id slot
+
+					match link [
+						absent [] [continue]
+						connected [dst weight] [
+							if visited/:dst = 0 [
+								visited/:dst: 1
+								append queue dst
+							]
+						]
+					]
+				]
+			]
+		]
+	]
+
+	true
+]
+
+; Solution result
+
+solution!: make sum! [
+	solved [distance: i64!]
+	invalid-input
+	invalid-boundary
+]
+
+; Distance between two doors, independent of the room representation.
+
+room-mode!: make sum! [mundane recursive]
+
+door-cost: func [
+	:grid [string!]
+	:distances [vector! [i64! 4096]]
+	mode [room-mode!]
+	w [i32!]
+	from-dir [direction!]
+	to-dir [direction!]
+	return: [i64!]
+] [
+	match mode [
+		mundane [] [
+			mundane-src: door-pos w from-dir
+			mundane-dst: door-pos w to-dir
+			as i64! (bfs :grid w mundane-src mundane-dst)
+		]
+		recursive [] [
+			mid: w / 2
+			recursive-src: boundary-node w from-dir mid
+			recursive-dst: boundary-node w to-dir mid
+			src-endpoint: make endpoint! endpoint!/vertex [index: recursive-src]
+			dst-endpoint: make endpoint! endpoint!/vertex [index: recursive-dst]
+			shortest-path :grid :distances src-endpoint dst-endpoint
+		]
+	]
+]
+
+solve: func [
+	:content [string!]
+	expansions [i32!]
+	return: [solution!]
+] [
+	; Storage
+
+	rooms: make [#mutable vector! [room! 256]] []
+	distances: make [#mutable vector! [i64! 4096]] []
+	room-ids: make [#flexible [array! [i32!]]] none
+
+	; Parse input and calculate door distances
+
+	room-name: make char! #" "
+	recursive-text: make string! ""
+	mundane-text: make string! ""
+
+	ok: parse content [
+		any #"^/"
+
+		some [
+			{Room "} set room-name skip {":}
+			some #"^/"
+
+			copy recursive-text to "^/^/"
+			some #"^/"
+
+			copy mundane-text [to "^/^/" | to end]
+			any #"^/"
+
+			(
+				idx: as i32! room-name
+				append room-ids idx
+				base: idx * 16
+				w: grid-width :mundane-text
+				mode: make room-mode! room-mode!/mundane []
+
+				repeat a 4 [
+					repeat b 4 [
+						if a < b [
+							cost: make i64! (door-cost :mundane-text :distances mode w (direction-at a) (direction-at b))
+							ab: base + a * 4 + b
+							ba: base + b * 4 + a
+							distances/:ab: cost
+							distances/:ba: cost
+						]
+					]
+				]
+
+				rooms/:idx/recursive-grid: recursive-text
+			)
+		]
+
+		end
+	]
+
+	if not ok [
+		return make solution! solution!/invalid-input []
+	]
+
+	next-distances: make [#mutable vector! [i64! 4096]] []
+
+	repeat depth expansions [
+		foreach [expanded-id] room-ids [
+			expanded-layout: rooms/:expanded-id/recursive-grid
+			expanded-base: expanded-id * 16
+
+			if not (central-boundary-only? :expanded-layout :distances) [
+				return make solution! solution!/invalid-boundary []
+			]
+
+			expanded-width: grid-width :expanded-layout
+			expanded-mode: make room-mode! room-mode!/recursive []
+
+			repeat a 4 [
+				repeat b 4 [
+					if a < b [
+						expanded-cost: make i64! (door-cost :expanded-layout :distances expanded-mode expanded-width (direction-at a) (direction-at b))
+						expanded-ab: expanded-base + a * 4 + b
+						expanded-ba: expanded-base + b * 4 + a
+						next-distances/:expanded-ab: expanded-cost
+						next-distances/:expanded-ba: expanded-cost
+					]
+				]
+			]
+		]
+
+		repeat slot 4096 [
+			distances/:slot: next-distances/:slot
+		]
+	]
+
+	start-room: #"T"
+	root-layout: rooms/:start-room/recursive-grid
+	west-side: make direction! direction!/west []
+	east-side: make direction! direction!/east []
+	start: make endpoint! endpoint!/boundary [side: west-side]
+	finish: make endpoint! endpoint!/boundary [side: east-side]
+	answer: shortest-path :root-layout :distances start finish
+
+	make solution! solution!/solved [distance: answer]
+]
+
+; Entry point
+
+filename: arg-at 0
+fp: make port! file/open filename
+content: take-all :fp
+file/close fp
+
+match solve :content 8 [
+	solved [distance] [print distance]
+	invalid-input [] [print "Parsing failed"]
+	invalid-boundary [] [print "Invalid recursive boundary"]
+]
